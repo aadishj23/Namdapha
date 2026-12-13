@@ -26,20 +26,18 @@ public class NamdaphaBackendApplication {
 		if (dotenv.get("MONGODB_DATABASE") != null) {
 			System.setProperty("MONGODB_DATABASE", dotenv.get("MONGODB_DATABASE"));
 		}
-		if (dotenv.get("MAIL_HOST") != null) {
-			System.setProperty("MAIL_HOST", dotenv.get("MAIL_HOST"));
+		if (dotenv.get("RESEND_API_KEY") != null) {
+			System.setProperty("RESEND_API_KEY", dotenv.get("RESEND_API_KEY"));
 		}
-		if (dotenv.get("MAIL_PORT") != null) {
-			System.setProperty("MAIL_PORT", dotenv.get("MAIL_PORT"));
-		}
-		if (dotenv.get("MAIL_USERNAME") != null) {
-			System.setProperty("MAIL_USERNAME", dotenv.get("MAIL_USERNAME"));
-		}
-		if (dotenv.get("MAIL_PASSWORD") != null) {
-			System.setProperty("MAIL_PASSWORD", dotenv.get("MAIL_PASSWORD"));
+		if (dotenv.get("RESEND_FROM") != null) {
+			System.setProperty("RESEND_FROM", dotenv.get("RESEND_FROM"));
 		}
 		if (dotenv.get("ADMIN_EMAIL") != null) {
 			System.setProperty("ADMIN_EMAIL", dotenv.get("ADMIN_EMAIL"));
+		}
+		
+		if (dotenv.get("JWT_SECRET") != null) {
+			System.setProperty("JWT_SECRET", dotenv.get("JWT_SECRET"));
 		}
 		
 		SpringApplication.run(NamdaphaBackendApplication.class, args);

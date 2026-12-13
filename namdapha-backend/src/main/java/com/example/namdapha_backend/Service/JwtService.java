@@ -4,17 +4,27 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwt;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
-import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
 @Service
 public class JwtService {
 
-    private static final String JWT_KEY = "secret" ;
-    private final SecretKey signKey = Keys.secretKeyFor(SignatureAlgorithm.HS256) ;
+    private final SecretKey signKey ;
+
+    // The key must be the same on every instance and across restarts, otherwise issued tokens stop working
+    public JwtService(@Value("${JWT_SECRET}") String secret){
+        byte[] keyBytes = secret.trim().getBytes(StandardCharsets.UTF_8) ;
+        if(keyBytes.length < 32){
+            throw new IllegalStateException("JWT_SECRET must be at least 32 characters long") ;
+        }
+        this.signKey = new SecretKeySpec(keyBytes, "HmacSHA256") ;
+    }
 
 
     public String generateToken(String email){

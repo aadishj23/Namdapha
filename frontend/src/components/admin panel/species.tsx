@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import { compressImage, ImageError } from "@/lib/compressImage";
 
 const API_BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
@@ -63,10 +64,10 @@ const SpeciesOfWeek = () => {
 
     const formData = new FormData();
     formData.append("species", JSON.stringify({ title, body, date: currentDate }));
-    formData.append("file", file);
 
     setLoading(true);
     try {
+      formData.append("file", await compressImage(file));
       const addResponse = await axios.post(`${API_BASE_URL}/species/add`, formData,
         {
           headers: {
@@ -99,7 +100,7 @@ const SpeciesOfWeek = () => {
       setFile(null);
     } catch (error) {
       console.error("Error updating species", error);
-      setError("Failed to update species.");
+      setError(error instanceof ImageError ? error.message : "Failed to update species.");
       setTimeout(() => setError(null), 5000);
     } finally {
       setLoading(false);

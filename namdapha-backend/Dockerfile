@@ -1,13 +1,16 @@
+FROM maven:3.9-eclipse-temurin-17 AS build
+WORKDIR /app
+COPY pom.xml .
+COPY src ./src
+RUN mvn clean package -DskipTests
 
-FROM maven:3.8.5-openjdk-17 AS build
-COPY . .
-RUN mvn clean package -DskipTests 
-# Use an official OpenJDK runtime
-FROM openjdk:17.0.1-jdk-slim
+FROM eclipse-temurin:17-jre
+WORKDIR /app
+COPY --from=build /app/target/namdapha-backend-0.0.1-SNAPSHOT.jar app.jar
 
-COPY --from=build /target/namdapha-backend-0.0.1-SNAPSHOT.jar namdapha-backend-0.0.1-SNAPSHOT.jar
-COPY .env .
+# Vercel sends traffic to port 80 unless PORT is overridden in the project settings
+ENV PORT=80
+EXPOSE 80
 
-# Run the application
-EXPOSE 8080
-ENTRYPOINT [ "java","-jar","/namdapha-backend-0.0.1-SNAPSHOT.jar" ]
+# TieredStopAtLevel=1 trades peak speed for faster startup (shorter cold starts)
+ENTRYPOINT ["java", "-XX:TieredStopAtLevel=1", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]

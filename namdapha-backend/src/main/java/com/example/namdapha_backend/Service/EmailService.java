@@ -1,33 +1,55 @@
 package com.example.namdapha_backend.Service;
 
-import jakarta.mail.MessagingException;
-import jakarta.mail.internet.MimeMessage;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+
+import java.util.List;
+import java.util.Map;
 
 @Service
 public class EmailService {
 
-    @Autowired
-    private JavaMailSender javaMailSender ;
+    private static final Logger log = LoggerFactory.getLogger(EmailService.class) ;
 
-    @Value("${ADMIN_EMAIL}")
-    private String adminEmail;
+    private final RestClient resend ;
+    private final String from ;
+    private final String adminEmail ;
 
-    public void sendOTP(String otp) throws MessagingException{
-        System.out.println("sendOTP entered Emailservice");
-        String to = adminEmail;
-        SimpleMailMessage message = new SimpleMailMessage();
+    public EmailService(RestClient.Builder restClientBuilder,
+                        @Value("${resend.api-key}") String apiKey,
+                        @Value("${resend.from}") String from,
+                        @Value("${ADMIN_EMAIL}") String adminEmail){
+        this.resend = restClientBuilder
+                .baseUrl("https://api.resend.com")
+                .defaultHeaders(headers -> headers.setBearerAuth(apiKey.trim()))
+                .build() ;
+        this.from = from ;
+        this.adminEmail = adminEmail ;
+    }
 
-        message.setTo(to); ;
-        message.setSubject("Password reset OTP");
-        message.setText("Your OTP is: "+ otp);
-        System.out.println("email service before sending mail");
-        javaMailSender.send(message) ;
-        System.out.println("email service after sending mail");
+    public void sendOTP(String otp){
+        Map<String, Object> email = Map.of(
+                "from", from,
+                "to", List.of(adminEmail),
+                "subject", "Password reset OTP",
+                "text", "Your OTP is: " + otp + "\nIt expires in 10 minutes.") ;
+        try{
+            resend.post()
+                    .uri("/emails")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(email)
+                    .retrieve()
+                    .toBodilessEntity() ;
+        }
+        catch(RestClientException e){
+            // The message is returned to the public endpoint, so keep Resend's details in the logs only
+            log.error("Resend rejected or did not receive the OTP email", e) ;
+            throw new RuntimeException("Failed to send OTP email") ;
+        }
     }
 }

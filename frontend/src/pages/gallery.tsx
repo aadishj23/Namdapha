@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
+import { compressImage, ImageError } from "@/lib/compressImage";
 import { Button } from "@/components/ui/button";
 import { CameraIcon, X } from "lucide-react";
 import AOS from "aos";
@@ -52,11 +53,11 @@ const Gallery: React.FC = () => {
     if (!file) return;
 
     const formData = new FormData();
-    formData.append("file", file);
     formData.append("uploadedBy", "User");
 
     try {
       setUploading(true);
+      formData.append("file", await compressImage(file));
       await axios.post(`${API_BASE_URL}/gallery/add`, formData, {
         headers: {
           "Content-Type": "multipart/form-data",
@@ -69,7 +70,7 @@ const Gallery: React.FC = () => {
       setError(null);
       await fetchGalleryImages();
     } catch (error) {
-      setError("Upload failed.Please Choose image less than 10MB");
+      setError(error instanceof ImageError ? error.message : "Upload failed. Please try again.");
       setTimeout(() => {
         setError(null);
       }, 5000);

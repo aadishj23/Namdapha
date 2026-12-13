@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { compressImage, ImageError } from "@/lib/compressImage";
 import { Button } from "@/components/ui/button";
 import { Trash2Icon, UploadIcon, EditIcon } from "lucide-react";
 
@@ -73,10 +74,10 @@ const News = () => {
 
     const formData = new FormData();
     formData.append("news", JSON.stringify({ title: newTitle, body: newBody, date: newDate }));
-    formData.append("file", file);
 
     setLoading(true);
     try {
+      formData.append("file", await compressImage(file));
       await axios.post(`${API_BASE_URL}/news/addNews`, formData, {
         headers: { 
           "Content-Type": "multipart/form-data",
@@ -104,7 +105,7 @@ const News = () => {
       setNewDate("");
       setFile(null);
     } catch (err) {
-      setError("Failed to add/update news");
+      setError(err instanceof ImageError ? err.message : "Failed to add/update news");
       setTimeout(() => setError(""), 3000);
     } finally {
       setLoading(false);
